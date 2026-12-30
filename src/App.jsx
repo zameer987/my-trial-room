@@ -22,6 +22,7 @@ export default function App() {
   const [focusTop, setFocusTop] = useState(false);
 
   const [linkCategory, setLinkCategory] = useState('shirt');
+  const [tuckIn, setTuckIn] = useState(false);
   const [productUrl, setProductUrl] = useState('');
   const [linkQueue, setLinkQueue] = useState([]);
   const [garmentPreview, setGarmentPreview] = useState(null);
@@ -94,12 +95,13 @@ export default function App() {
         garmentImage: url,
         category: linkCategory,
         garmentName: label,
+        tuckIn,
       });
 
       const newOutfit = {
         id: `tryon-${Date.now()}`,
         title: `Try-On: ${label}`,
-        subtitle: `AI Generated • ${linkCategory === 'trouser' ? 'Bottom' : 'Top'}`,
+        subtitle: `AI Generated • ${linkCategory === 'trouser' ? 'Bottom' : tuckIn ? 'Top (Tucked In)' : 'Top (Untucked)'}`,
         badge: 'AI Try-On',
         is360: false,
         shirtName: linkCategory === 'shirt' ? label : currentOutfit.shirtName,
@@ -163,13 +165,14 @@ export default function App() {
         garmentImage: garmentPreview.url,
         category: garmentPreview.category,
         garmentName: garmentPreview.name,
+        tuckIn,
       });
 
       const cleanName = garmentPreview.name.replace(/\.[^/.]+$/, '');
       const newOutfit = {
         id: `tryon-${Date.now()}`,
         title: `Try-On: ${cleanName}`,
-        subtitle: `AI Generated • ${garmentPreview.category === 'trouser' ? 'Bottom' : 'Top'}`,
+        subtitle: `AI Generated • ${garmentPreview.category === 'trouser' ? 'Bottom' : tuckIn ? 'Top (Tucked In)' : 'Top (Untucked)'}`,
         badge: 'AI Try-On',
         is360: false,
         shirtName: garmentPreview.category === 'shirt' ? cleanName : currentOutfit.shirtName,
@@ -265,6 +268,8 @@ export default function App() {
               currentOutfit={currentOutfit}
               linkCategory={linkCategory}
               setLinkCategory={setLinkCategory}
+              tuckIn={tuckIn}
+              setTuckIn={setTuckIn}
               productUrl={productUrl}
               setProductUrl={setProductUrl}
               onTryLink={handleTryLink}

@@ -5,6 +5,7 @@ public class TryOnRequest {
     private String garmentImage;
     private String category;
     private String garmentName;
+    private boolean tuckIn = false;
 
     public String getModelImage() {
         return modelImage;
@@ -36,5 +37,13 @@ public class TryOnRequest {
 
     public void setGarmentName(String garmentName) {
         this.garmentName = garmentName;
+    }
+
+    public boolean isTuckIn() {
+        return tuckIn;
+    }
+
+    public void setTuckIn(boolean tuckIn) {
+        this.tuckIn = tuckIn;
     }
 }

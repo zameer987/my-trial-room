@@ -8,7 +8,13 @@ export async function checkBackendHealth() {
   return res.json();
 }
 
-export async function requestVirtualTryOn({ modelImage, garmentImage, category, garmentName }) {
+export async function requestVirtualTryOn({
+  modelImage,
+  garmentImage,
+  category,
+  garmentName,
+  tuckIn = false,
+}) {
   const mappedCategory = category === 'trouser' ? 'bottoms' : 'tops';
 
   let res;
@@ -23,6 +29,7 @@ export async function requestVirtualTryOn({ modelImage, garmentImage, category, 
         garmentImage,
         category: mappedCategory,
         garmentName: garmentName || 'Uploaded Garment',
+        tuckIn: Boolean(tuckIn),
       }),
     });
   } catch (err) {

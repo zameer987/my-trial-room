@@ -14,6 +14,8 @@ export default function Sidebar({
   currentOutfit,
   linkCategory,
   setLinkCategory,
+  tuckIn,
+  setTuckIn,
   productUrl,
   setProductUrl,
   onTryLink,
@@ -59,6 +61,32 @@ export default function Sidebar({
             Trousers / Bottom
           </button>
         </div>
+
+        {linkCategory === 'shirt' && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+            <span className="text-xs text-stone-300">Fit style</span>
+            <div className="flex items-center gap-1 bg-black/30 p-0.5 rounded-lg border border-white/10">
+              <button
+                type="button"
+                onClick={() => setTuckIn(false)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                  !tuckIn ? 'bg-amber-600 text-white' : 'text-stone-400 hover:text-stone-200'
+                }`}
+              >
+                Untucked
+              </button>
+              <button
+                type="button"
+                onClick={() => setTuckIn(true)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                  tuckIn ? 'bg-amber-600 text-white' : 'text-stone-400 hover:text-stone-200'
+                }`}
+              >
+                Tucked In
+              </button>
+            </div>
+          </div>
+        )}
 
         <input
           type="url"
