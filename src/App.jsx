@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { OUTFIT_PRESETS, loadSavedOutfits } from './data/outfits';
+import { OUTFIT_PRESETS, resolveOutfitForTuck, loadSavedOutfits } from './data/outfits';
 import { requestVirtualTryOn } from './services/tryOnApi';
 import Header from './components/Header';
 import TurntableStage from './components/TurntableStage';
@@ -12,6 +12,7 @@ import ToastContainer from './components/ToastContainer';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('studio');
+  const [gender, setGender] = useState('male');
   const [customOutfits, setCustomOutfits] = useState([]);
   const [selectedOutfitId, setSelectedOutfitId] = useState(OUTFIT_PRESETS[0].id);
 
@@ -32,8 +33,11 @@ export default function App() {
   const [toasts, setToasts] = useState([]);
 
   const allOutfits = useMemo(
-    () => [...customOutfits, ...OUTFIT_PRESETS],
-    [customOutfits]
+    () =>
+      [...customOutfits, ...OUTFIT_PRESETS]
+        .filter((o) => (o.gender || 'male') === gender)
+        .map((o) => resolveOutfitForTuck(o, tuckIn)),
+    [customOutfits, gender, tuckIn]
   );
 
   const addToast = useCallback((message, type = 'info') => {
@@ -50,7 +54,41 @@ export default function App() {
     }
   }, [savedOutfits]);
 
-  const currentOutfit = allOutfits.find((o) => o.id === selectedOutfitId) || OUTFIT_PRESETS[0];
+  const currentOutfit = allOutfits.find((o) => o.id === selectedOutfitId) || allOutfits[0];
+
+  const handleChangeGender = (nextGender) => {
+    if (nextGender === gender) return;
+    setGender(nextGender);
+    const firstForGender =
+      customOutfits.find((o) => (o.gender || 'male') === nextGender) ||
+      OUTFIT_PRESETS.find((o) => (o.gender || 'male') === nextGender);
+    if (firstForGender) {
+      setSelectedOutfitId(firstForGender.id);
+    }
+    setDisplayAngle(0);
+    setAutoSpin(false);
+    setFocusTop(false);
+    setZoom(1);
+    setTryOnError('');
+    addToast(
+      nextGender === 'female'
+        ? 'Switched to Female 360° avatar (default sage green dress)'
+        : 'Switched to Male 360° avatar',
+      'info'
+    );
+  };
+
+  const handleToggleTuckIn = (nextTuckIn) => {
+    setTuckIn(nextTuckIn);
+    setDisplayAngle(0);
+    setAutoSpin(false);
+    addToast(
+      nextTuckIn
+        ? 'Switched to Tucked In style'
+        : 'Switched to Untucked style',
+      'info'
+    );
+  };
 
   const handleSelectOutfit = (outfit) => {
     setSelectedOutfitId(outfit.id);
@@ -61,7 +99,7 @@ export default function App() {
     addToast(
       outfit.is360
         ? `${outfit.title} — drag, flick, or use arrow keys to spin 360°`
-        : `${outfit.title} (AI try-on preview)`,
+        : `${outfit.title} (${outfit.subtitle || 'preview'})`,
       'success'
     );
   };
@@ -100,6 +138,7 @@ export default function App() {
 
       const newOutfit = {
         id: `tryon-${Date.now()}`,
+        gender,
         title: `Try-On: ${label}`,
         subtitle: `AI Generated • ${linkCategory === 'trouser' ? 'Bottom' : tuckIn ? 'Top (Tucked In)' : 'Top (Untucked)'}`,
         badge: 'AI Try-On',
@@ -171,6 +210,7 @@ export default function App() {
       const cleanName = garmentPreview.name.replace(/\.[^/.]+$/, '');
       const newOutfit = {
         id: `tryon-${Date.now()}`,
+        gender,
         title: `Try-On: ${cleanName}`,
         subtitle: `AI Generated • ${garmentPreview.category === 'trouser' ? 'Bottom' : tuckIn ? 'Top (Tucked In)' : 'Top (Untucked)'}`,
         badge: 'AI Try-On',
@@ -209,6 +249,7 @@ export default function App() {
     setSavedOutfits((prev) => [
       {
         id: `saved-${Date.now()}`,
+        gender,
         title: currentOutfit.title,
         shirtName: currentOutfit.shirtName,
         shirtColor: currentOutfit.shirtColor,
@@ -238,7 +279,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0d0c0b] text-stone-100 font-sans">
-      <Header activeTab={activeTab} setActiveTab={setActiveTab} savedCount={savedOutfits.length} />
+      <Header
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        savedCount={savedOutfits.length}
+        gender={gender}
+        setGender={handleChangeGender}
+      />
 
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-6">
         {activeTab === 'studio' && (
@@ -269,7 +316,7 @@ export default function App() {
               linkCategory={linkCategory}
               setLinkCategory={setLinkCategory}
               tuckIn={tuckIn}
-              setTuckIn={setTuckIn}
+              setTuckIn={handleToggleTuckIn}
               productUrl={productUrl}
               setProductUrl={setProductUrl}
               onTryLink={handleTryLink}
@@ -305,7 +352,12 @@ export default function App() {
           <SavedLooks
             savedOutfits={savedOutfits}
             onOpenLook={(o) => {
-              const match = allOutfits.find((p) => p.title === o.title) || OUTFIT_PRESETS[0];
+              const targetGender = o.gender || 'male';
+              if (targetGender !== gender) setGender(targetGender);
+              const match =
+                [...customOutfits, ...OUTFIT_PRESETS].find((p) => p.title === o.title) ||
+                OUTFIT_PRESETS.find((p) => (p.gender || 'male') === targetGender) ||
+                OUTFIT_PRESETS[0];
               handleSelectOutfit(match);
               setActiveTab('studio');
             }}
