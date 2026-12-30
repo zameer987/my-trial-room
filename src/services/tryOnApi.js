@@ -1,0 +1,51 @@
+const API_BASE = '/api';
+
+export async function checkBackendHealth() {
+  const res = await fetch(`${API_BASE}/health`);
+  if (!res.ok) {
+    throw new Error('Backend health check failed.');
+  }
+  return res.json();
+}
+
+export async function requestVirtualTryOn({ modelImage, garmentImage, category, garmentName }) {
+  const mappedCategory = category === 'trouser' ? 'bottoms' : 'tops';
+
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/try-on`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        modelImage,
+        garmentImage,
+        category: mappedCategory,
+        garmentName: garmentName || 'Uploaded Garment',
+      }),
+    });
+  } catch (err) {
+    throw new Error(
+      'Cannot reach the Spring Boot backend at http://localhost:8080. Start it from the backend/ folder first.'
+    );
+  }
+
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (e) {
+    // non-JSON response fallback
+  }
+
+  if (!res.ok) {
+    const message = data?.error || data?.message || `Try-on request failed (HTTP ${res.status}).`;
+    throw new Error(message);
+  }
+
+  if (!data?.imageUrl) {
+    throw new Error('Backend did not return a generated try-on image.');
+  }
+
+  return data;
+}
