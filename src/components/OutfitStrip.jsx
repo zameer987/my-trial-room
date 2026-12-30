@@ -2,8 +2,15 @@ import React from 'react';
 import { RotateCw } from 'lucide-react';
 
 export default function OutfitStrip({ outfits, selectedId, onSelect }) {
+  const gridCols =
+    outfits.length === 1
+      ? 'grid-cols-1 sm:grid-cols-2'
+      : outfits.length === 2
+      ? 'grid-cols-2'
+      : 'grid-cols-3';
+
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className={`grid ${gridCols} gap-3`}>
       {outfits.map((outfit) => {
         const active = outfit.id === selectedId;
         return (
@@ -21,7 +28,7 @@ export default function OutfitStrip({ outfits, selectedId, onSelect }) {
               alt={outfit.title}
               className="w-12 h-16 sm:w-14 sm:h-[74px] rounded-xl object-cover object-top shrink-0 border border-white/10"
             />
-            <div className="min-w-0 hidden sm:block">
+            <div className="min-w-0">
               <p className="text-xs font-semibold text-white truncate">{outfit.title}</p>
               <p className="text-[11px] text-stone-400 truncate mt-0.5">{outfit.subtitle}</p>
               {outfit.is360 && (
