@@ -1,4 +1,4 @@
-const API_BASE = '/api';
+const API_BASE = (process.env.REACT_APP_API_URL || '/api').replace(/\/+$/, '');
 
 export async function checkBackendHealth() {
   const res = await fetch(`${API_BASE}/health`);
@@ -34,7 +34,7 @@ export async function requestVirtualTryOn({
     });
   } catch (err) {
     throw new Error(
-      'Cannot reach the Spring Boot backend at http://localhost:8080. Start it from the backend/ folder first.'
+      `Cannot reach the backend API (${API_BASE}). Make sure your Spring Boot server is running and CORS is allowed.`
     );
   }
 

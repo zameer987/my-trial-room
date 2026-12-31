@@ -1,13 +1,66 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { Images, Video, UploadCloud, Upload, Wand2 } from 'lucide-react';
-import { ASSETS } from '../data/assets';
+import { UNTUCKED_ASSETS } from '../data/untuckedAssets';
+
+function extractFramesFromVideo(videoUrl, count = 8) {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement('video');
+    video.src = videoUrl;
+    video.muted = true;
+    video.playsInline = true;
+    video.crossOrigin = 'anonymous';
+
+    video.onerror = () => reject(new Error('Could not read video file.'));
+    video.onloadedmetadata = async () => {
+      const duration = video.duration;
+      if (!duration || !Number.isFinite(duration)) {
+        reject(new Error('Video duration could not be detected.'));
+        return;
+      }
+
+      const canvas = document.createElement('canvas');
+      const targetW = 600;
+      const targetH = 800;
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      const frames = [];
+
+      const seekTo = (time) =>
+        new Promise((res) => {
+          const onSeeked = () => {
+            video.removeEventListener('seeked', onSeeked);
+            res();
+          };
+          video.addEventListener('seeked', onSeeked);
+          video.currentTime = Math.min(Math.max(0, time), Math.max(0, duration - 0.05));
+        });
+
+      for (let i = 0; i < count; i += 1) {
+        const t = (duration * i) / count;
+        await seekTo(t);
+        const vw = video.videoWidth || targetW;
+        const vh = video.videoHeight || targetH;
+        const scale = Math.max(targetW / vw, targetH / vh);
+        const sw = vw * scale;
+        const sh = vh * scale;
+        ctx.fillStyle = '#181411';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(video, (targetW - sw) / 2, (targetH - sh) / 2, sw, sh);
+        frames.push(canvas.toDataURL('image/jpeg', 0.82));
+      }
+
+      resolve(frames);
+    };
+  });
+}
 
 export default function AvatarSetup({ addToast, onAvatarBuilt }) {
   const [uploadMode, setUploadMode] = useState('images');
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadedImages, setUploadedImages] = useState([]);
   const [uploadedVideo, setUploadedVideo] = useState(null);
-  const [avatarName, setAvatarName] = useState('My Dressing Room Avatar');
+  const [avatarName, setAvatarName] = useState('My Casual Room Avatar');
   const [recon, setRecon] = useState({ active: false, percent: 0, label: '' });
   const videoRef = useRef(null);
 
@@ -35,7 +88,7 @@ export default function AvatarSetup({ addToast, onAvatarBuilt }) {
       setUploadMode('images');
       setUploadedVideo(null);
       setUploadedImages((prev) => [...prev, ...valid]);
-      addToast(`Added ${valid.length} photo${valid.length > 1 ? 's' : ''} for avatar creation.`, 'success');
+      addToast(`Added ${valid.length} photo${valid.length > 1 ? 's' : ''} for 360° avatar.`, 'success');
     });
   }, [addToast]);
 
@@ -71,36 +124,46 @@ export default function AvatarSetup({ addToast, onAvatarBuilt }) {
     }
   };
 
-  const handleBuild = () => {
-    const steps = [
-      { p: 25, label: 'Extracting angles & reference frames…' },
-      { p: 52, label: 'Locking facial likeness (eyes, beard, glasses)…' },
-      { p: 78, label: 'Preparing virtual dressing room turnaround…' },
-      { p: 100, label: 'Ready to view in Trial Room!' },
-    ];
-    let i = 0;
-    const run = () => {
-      setRecon({ active: true, percent: steps[i].p, label: steps[i].label });
-      i += 1;
-      if (i < steps.length) {
-        setTimeout(run, 360);
-      } else {
-        setTimeout(() => {
-          setRecon({ active: false, percent: 0, label: '' });
-          onAvatarBuilt(avatarName, uploadedImages.length > 0 || Boolean(uploadedVideo));
-        }, 300);
+  const handleBuild = async () => {
+    if (!uploadedVideo && uploadedImages.length === 0) {
+      onAvatarBuilt(avatarName, null);
+      return;
+    }
+
+    try {
+      let frames = [];
+      let is360 = false;
+
+      if (uploadedVideo) {
+        setRecon({ active: true, percent: 25, label: 'Extracting 8 evenly spaced 360° frames from video…' });
+        frames = await extractFramesFromVideo(uploadedVideo.url, 8);
+        is360 = frames.length >= 2;
+        setRecon({ active: true, percent: 85, label: 'Building smooth 360° turntable…' });
+      } else if (uploadedImages.length > 0) {
+        setRecon({ active: true, percent: 45, label: `Preparing ${uploadedImages.length} uploaded angle(s)…` });
+        frames = uploadedImages.map((img) => img.url);
+        is360 = frames.length >= 2;
+        setRecon({ active: true, percent: 90, label: is360 ? 'Building smooth 360° turntable…' : 'Single photo loaded…' });
       }
-    };
-    run();
+
+      setRecon({ active: true, percent: 100, label: 'Ready to view in Trial Room!' });
+      setTimeout(() => {
+        setRecon({ active: false, percent: 0, label: '' });
+        onAvatarBuilt(avatarName, { frames, is360, source: uploadedVideo ? 'video' : 'images' });
+      }, 220);
+    } catch (err) {
+      setRecon({ active: false, percent: 0, label: '' });
+      addToast(err?.message || 'Could not extract frames from upload.', 'warn');
+    }
   };
 
   return (
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <div className="lg:col-span-7 bg-[#151311]/90 border border-white/10 rounded-2xl p-5 sm:p-6 space-y-5">
         <div>
-          <h2 className="text-lg font-semibold text-white">Create Your Own Avatar</h2>
+          <h2 className="text-lg font-semibold text-white">Create Your Own 360° Avatar</h2>
           <p className="text-xs sm:text-sm text-stone-400 mt-1">
-            Upload multiple clear photos (front, left, right, back) or a 360° turnaround video to generate your personalized avatar inside the virtual dressing room.
+            Upload a 360° turnaround video (extracts 8 frames automatically) or multiple angle photos (front, side, back) to build a smooth spinning avatar immediately.
           </p>
         </div>
 
@@ -165,8 +228,8 @@ export default function AvatarSetup({ addToast, onAvatarBuilt }) {
             </p>
             <p className="text-xs text-stone-400 mt-1">
               {uploadMode === 'images'
-                ? 'Accepts JPEG, JPG, PNG, WebP • Good lighting & plain background recommended'
-                : 'MP4, MOV, WebM • Slowly turn 360° in front of the camera'}
+                ? 'Upload 2–8 ordered angles (JPEG, PNG, WebP) for smooth 360° blending'
+                : 'MP4, MOV, WebM • Automatically extracts 8 evenly spaced angles'}
             </p>
             <span className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-1.5 rounded-lg bg-amber-600/25 border border-amber-400/30 text-xs font-medium text-amber-200">
               <Upload className="w-3.5 h-3.5" />
@@ -179,7 +242,7 @@ export default function AvatarSetup({ addToast, onAvatarBuilt }) {
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs">
               <span className="text-stone-300 font-medium">
-                {uploadedImages.length > 0 ? `${uploadedImages.length} photo(s) ready` : '360° video ready'}
+                {uploadedImages.length > 0 ? `${uploadedImages.length} photo(s) ready` : '360° video ready — will extract 8 frames'}
               </span>
               <button
                 onClick={() => { setUploadedImages([]); setUploadedVideo(null); }}
@@ -207,21 +270,7 @@ export default function AvatarSetup({ addToast, onAvatarBuilt }) {
                 <video ref={videoRef} src={uploadedVideo.url} controls playsInline preload="metadata" className="w-full max-h-60 object-contain" />
                 <div className="p-2.5 flex items-center justify-between bg-white/5 text-xs text-stone-300">
                   <span className="truncate">{uploadedVideo.name}</span>
-                  <button
-                    onClick={() => {
-                      const v = videoRef.current;
-                      if (!v || !v.videoWidth) { addToast('Play/scrub the video briefly first.', 'warn'); return; }
-                      const c = document.createElement('canvas');
-                      c.width = 512; c.height = 512;
-                      const s = Math.min(v.videoWidth, v.videoHeight);
-                      c.getContext('2d').drawImage(v, (v.videoWidth - s) / 2, 0, s, s, 0, 0, 512, 512);
-                      setUploadedImages([{ name: 'Video Frame', url: c.toDataURL('image/png') }]);
-                      addToast('Captured frame from 360° video!', 'success');
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-medium shrink-0"
-                  >
-                    Capture Frame
-                  </button>
+                  <span className="text-[11px] text-emerald-300 shrink-0 ml-2">Auto 8-angle extraction</span>
                 </div>
               </div>
             )}
@@ -248,18 +297,18 @@ export default function AvatarSetup({ addToast, onAvatarBuilt }) {
           className="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-amber-600/20"
         >
           <Wand2 className="w-4 h-4" />
-          Build Avatar &amp; Open Trial Room
+          Build 360° Avatar &amp; Open Trial Room
         </button>
       </div>
 
       <div className="lg:col-span-5 bg-[#151311]/90 border border-white/10 rounded-2xl p-5 sm:p-6 space-y-4">
         <h3 className="text-sm font-semibold text-white">Currently Active Avatar</h3>
         <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
-          <img src={ASSETS.room_360[0]} alt="Active avatar" className="w-16 h-20 rounded-lg object-cover object-top border border-white/10" />
+          <img src={UNTUCKED_ASSETS.room_360[0]} alt="Active avatar" className="w-16 h-20 rounded-lg object-cover object-top border border-white/10" />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-white truncate">{avatarName}</p>
-            <p className="text-xs text-emerald-300 mt-0.5">8-angle 360° room turnaround</p>
-            <p className="text-[11px] text-stone-400 mt-1">Generated from your uploaded reference photo</p>
+            <p className="text-xs text-emerald-300 mt-0.5">8-angle 360° casual room turnaround</p>
+            <p className="text-[11px] text-stone-400 mt-1">Uploaded videos &amp; multi-photo sets spin 360° live</p>
           </div>
         </div>
         <div>
@@ -272,9 +321,7 @@ export default function AvatarSetup({ addToast, onAvatarBuilt }) {
           />
         </div>
         <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3.5 text-xs text-amber-200 leading-relaxed">
-          <strong className="font-semibold">How backend generation connects:</strong> When running with your{' '}
-          <strong>Spring Boot + FastAPI</strong> backend, clicking <em>Build Avatar</em> posts your uploaded images/video to{' '}
-          <code className="text-white">POST /api/avatars</code> to generate your new 360° room turnaround automatically.
+          <strong className="font-semibold">360° guarantee:</strong> Uploading a <strong>360° video</strong> extracts 8 evenly spaced frames automatically in your browser, and uploading <strong>2+ photos</strong> turns them straight into a smooth cross-faded 360° avatar. A single static photo only has 1 angle locally—synthesizing the other 7 angles requires a multi-view AI backend (<code className="text-white">POST /api/avatars</code>).
         </div>
       </div>
     </section>

@@ -1,6 +1,7 @@
-import { ASSETS } from './assets';
 import { UNTUCKED_ASSETS } from './untuckedAssets';
 import { CASUAL_TUCKED_ASSETS } from './casualTuckedAssets';
+import { NAVY_360_ASSETS } from './navy360Assets';
+import { BLACK_360_ASSETS } from './black360Assets';
 import { FEMALE_ASSETS } from './femaleAssets';
 
 export const ANGLE_LABELS = [
@@ -36,35 +37,27 @@ export const OUTFIT_PRESETS = [
     id: 'look-navy',
     gender: 'male',
     title: 'Navy Linen + Camel Chinos',
-    subtitle: 'Studio Front • Brown Loafers',
+    subtitle: '360° Casual Room • Brown Loafers',
     shirtName: 'Midnight Navy Linen Shirt',
     shirtColor: '#1f3454',
     trouserName: 'Camel Tailored Chinos',
     trouserColor: '#b5936a',
     fit: 'Regular',
-    is360: false,
-    tuckedIs360: false,
-    untuckedIs360: false,
-    frames: [UNTUCKED_ASSETS.navy_front],
-    tuckedFrames: [ASSETS.navy_front],
-    untuckedFrames: [UNTUCKED_ASSETS.navy_front],
+    is360: true,
+    frames: NAVY_360_ASSETS.room_360,
   },
   {
     id: 'look-black',
     gender: 'male',
     title: 'Jet Black Knit + Denim',
-    subtitle: 'Studio Front • White Sneakers',
+    subtitle: '360° Casual Room • White Sneakers',
     shirtName: 'Jet Black Knit Tee',
     shirtColor: '#1b1d22',
     trouserName: 'Indigo Slim Denim',
     trouserColor: '#233857',
     fit: 'Slim',
-    is360: false,
-    tuckedIs360: false,
-    untuckedIs360: false,
-    frames: [UNTUCKED_ASSETS.black_front],
-    tuckedFrames: [ASSETS.black_front],
-    untuckedFrames: [UNTUCKED_ASSETS.black_front],
+    is360: true,
+    frames: BLACK_360_ASSETS.room_360,
   },
   {
     id: 'look-female-sage-dress',

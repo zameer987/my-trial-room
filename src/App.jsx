@@ -336,14 +336,40 @@ export default function App() {
         {activeTab === 'avatar' && (
           <AvatarSetup
             addToast={addToast}
-            onAvatarBuilt={(name, hasUpload) => {
+            onAvatarBuilt={(name, built) => {
+              if (built?.frames?.length) {
+                const newAvatar = {
+                  id: `avatar-${Date.now()}`,
+                  gender,
+                  title: name || 'Custom Avatar',
+                  subtitle: built.is360
+                    ? `360° from ${built.source} (${built.frames.length} angles)`
+                    : 'Single photo (add 2+ angles or a video for 360°)',
+                  shirtName: 'Uploaded Avatar Outfit',
+                  shirtColor: '#6b7280',
+                  trouserName: 'Uploaded Avatar Bottom',
+                  trouserColor: '#374151',
+                  fit: 'Natural',
+                  is360: built.is360,
+                  frames: built.frames,
+                };
+                setCustomOutfits((prev) => [newAvatar, ...prev]);
+                setSelectedOutfitId(newAvatar.id);
+                setDisplayAngle(0);
+                setAutoSpin(false);
+                setFocusTop(false);
+                setZoom(1);
+                setActiveTab('studio');
+                addToast(
+                  built.is360
+                    ? `"${newAvatar.title}" is live with smooth ${built.frames.length}-angle 360° rotation!`
+                    : `"${newAvatar.title}" loaded. Upload 2+ angles or a 360° video for rotation.`,
+                  built.is360 ? 'success' : 'info'
+                );
+                return;
+              }
               setActiveTab('studio');
-              addToast(
-                hasUpload
-                  ? `"${name}" queued for backend generation — showing active 360° room avatar.`
-                  : 'Viewing your active 360° dressing room avatar.',
-                'success'
-              );
+              addToast('Viewing your active 360° casual room avatar.', 'success');
             }}
           />
         )}
